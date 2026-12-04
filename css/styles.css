@@ -577,3 +577,21 @@ input::placeholder,textarea::placeholder{color:#89726B}
 #editor .editor-footer button{min-height:46px}
 #editor .editor-footer .primary{background:#B9653E;color:#FFFFFF}
 @media(max-width:390px){#editor .editor-kind-button{font-size:12px}#editor .editor-group{padding:12px 10px 15px}}
+
+/* Agenda IPIA 4.9.54 — ricerca */
+header .header-actions{display:flex;align-items:center;gap:8px;flex:none}
+header .search-trigger{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:13px;background:#F3E7DF;color:#8E4B2C;border:1px solid #E6D2C6}
+header .search-trigger svg{width:21px;height:21px}
+header .search-trigger:focus-visible,#search .search-clear:focus-visible{outline:3px solid #B9653E;outline-offset:2px}
+#search .search-box{position:relative;display:flex;align-items:center;margin:6px 0 10px}
+#search .search-box>svg{position:absolute;left:14px;width:19px;height:19px;color:#9A7F70;pointer-events:none}
+#search .search-box input{padding:13px 44px 13px 42px;font-size:16px;border-radius:14px;border-color:#E2D3C9;background:#FFFEFC}
+#search .search-box input:focus{outline:none;border-color:#B9653E;box-shadow:0 0 0 3px #B9653E26}
+#search .search-box input::-webkit-search-cancel-button{display:none}
+#search .search-clear{position:absolute;right:6px;width:34px;height:34px;padding:0;border-radius:10px;background:transparent;color:#8E7B70;font-size:22px;line-height:1}
+#search .search-clear[hidden]{display:none}
+#search .search-heading{display:flex;align-items:center;gap:8px;margin-top:22px}
+#search .section-date-label{display:flex;align-items:center;gap:8px;margin:14px 0 6px;padding:3px 0 3px 10px;border-left:3px solid var(--terracotta,#B9653E);color:var(--ink-warm,#4A3B34);font-size:13px;font-weight:700;text-transform:capitalize}
+#search .section-date-label::after{content:"";flex:1;height:1px;background:#DFCDC3}
+#search .closure-banner{margin:8px 0}
+
