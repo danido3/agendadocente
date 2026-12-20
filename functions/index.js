@@ -70,7 +70,9 @@ function fold(line){
 const timeStamp=()=>new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
 function linesFor(entry,day,uid,dtstamp,recurrence){
  const dateTime=(d,t)=>compact(d)+'T'+compact(t)+'00';
- const name=String(entry.subject||'Attività').slice(0,200);
+ const subject=String(entry.subject||'Attività').trim();
+ const classroom=String(entry.classroom||'').trim();
+ const name=(entry.type==='lesson'&&classroom?subject+' · '+classroom:subject).slice(0,200);
  const descr=[entry.type==='lesson'?'Lezione settimanale':'Impegno scolastico',entry.classroom?'Classe: '+entry.classroom:'',entry.note||''].filter(Boolean).join('\n');
  const base=['BEGIN:VEVENT','UID:'+escapeText(uid),'DTSTAMP:'+dtstamp,
   'SUMMARY:'+escapeText(name),
