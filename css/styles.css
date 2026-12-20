@@ -595,3 +595,12 @@ header .search-trigger:focus-visible,#search .search-clear:focus-visible{outline
 #search .section-date-label::after{content:"";flex:1;height:1px;background:#DFCDC3}
 #search .closure-banner{margin:8px 0}
 
+
+/* Agenda IPIA 4.9.56 — abbonamento Calendario Apple */
+#appleCalendarSettings .apple-calendar-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#appleCalendarSettings .apple-calendar-controls>*{min-height:44px}
+#appleCalendarSettings .apple-calendar-controls .btn{display:inline-flex;align-items:center;border-radius:11px;padding:11px 14px;background:#EFDED4;color:#894328;font-weight:700;text-decoration:none}
+#appleCalendarSettings input[readonly]{width:100%;font-size:13px;border:1px solid #E6D9CF;background:#FFFFFF;color:#332E2B}
+#appleCalendarSettings .primary{background:#B9653E;color:white}
+#appleCalendarSettings [disabled]{opacity:.55}
+#appleCalendarLinkBox[hidden]{display:none!important}
