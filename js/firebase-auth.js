@@ -1,6 +1,7 @@
 // Agenda IPIA 4.9.37: accesso Google e sincronizzazione Firebase
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js';
 const app=initializeApp({
   apiKey:'AIzaSyBhGhWO4S1kwkncXXSb6k-hfgM99V7lQ9w',
   authDomain:'agenda-ipia.firebaseapp.com',
@@ -12,6 +13,72 @@ const app=initializeApp({
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp,runTransaction,onSnapshot,getDocFromServer} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const db=getFirestore(app);
 const auth=getAuth(app),provider=new GoogleAuthProvider();
+const calendarFunctions=getFunctions(app,'europe-west1');
+const appleCalendarStatusFn=httpsCallable(calendarFunctions,'appleCalendarStatus');
+const appleCalendarCreateFn=httpsCallable(calendarFunctions,'appleCalendarCreate');
+const appleCalendarRevokeFn=httpsCallable(calendarFunctions,'appleCalendarRevoke');
+const appleCreate=document.getElementById('appleCalendarCreate');
+const appleRevoke=document.getElementById('appleCalendarRevoke');
+const appleStatus=document.getElementById('appleCalendarStatus');
+const appleLinkBox=document.getElementById('appleCalendarLinkBox');
+const appleLink=document.getElementById('appleCalendarLink');
+const appleCopy=document.getElementById('appleCalendarCopy');
+const appleSubscribe=document.getElementById('appleCalendarSubscribe');
+let appleCalendarActive=false;
+let appleCalendarBusy=false;
+function appleCalendarMessage(text){appleStatus.textContent=text}
+function appleCalendarUI(){
+ const logged=!!currentUser;
+ appleCreate.disabled=!logged||!autoEnabled||appleCalendarBusy;
+ appleCreate.textContent=appleCalendarActive?'Rigenera indirizzo privato':'Crea collegamento privato';
+ appleRevoke.hidden=!logged||!appleCalendarActive;
+ appleRevoke.disabled=appleCalendarBusy;
+ if(!logged)appleCalendarMessage('Accedi con Google per configurare il calendario.');
+ else if(!autoEnabled)appleCalendarMessage('Attiva prima la sincronizzazione automatica Firebase nella sezione Account Google.');
+}
+async function appleCalendarRefresh(){
+ appleCalendarActive=false;appleLinkBox.hidden=true;appleLink.value='';
+ appleCalendarUI();
+ if(!currentUser)return;
+ try{
+  const result=await appleCalendarStatusFn();
+  if(!currentUser)return;
+  appleCalendarActive=!!result.data?.active;
+  if(autoEnabled)appleCalendarMessage(appleCalendarActive?'Collegamento attivo. Se lo hai già aggiunto al Calendario Apple, non devi fare altro.':'Nessun collegamento creato.');
+ }catch(e){if(autoEnabled)appleCalendarMessage('Servizio calendario non ancora disponibile: occorre pubblicare le Cloud Functions Firebase.');}
+ appleCalendarUI();
+}
+appleCreate.addEventListener('click',async()=>{
+ if(!currentUser||!autoEnabled||appleCalendarBusy)return;
+ if(appleCalendarActive&&!confirm('Rigenerando il collegamento, quello precedente smetterà di funzionare. Dovrai aggiornare l’abbonamento su iPhone. Continuare?'))return;
+ appleCalendarBusy=true;appleCalendarUI();appleCalendarMessage('Creazione collegamento privato…');
+ try{
+  const result=await appleCalendarCreateFn(),url=result.data?.url;
+  if(typeof url!=='string'||!url.startsWith('https://'))throw Error('Indirizzo non valido');
+  appleCalendarActive=true;appleLink.value=url;
+  appleSubscribe.href=url.replace(/^https:\/\//,'webcal://');
+  appleLinkBox.hidden=false;
+  appleCalendarMessage('Collegamento creato: copialo oppure aprilo nell’app Calendario.');
+ }catch(e){appleCalendarMessage('Impossibile creare il collegamento: '+(e.code||e.message))}
+ finally{appleCalendarBusy=false;appleCalendarUI()}
+});
+appleRevoke.addEventListener('click',async()=>{
+ if(!currentUser||!appleCalendarActive||appleCalendarBusy)return;
+ if(!confirm('Revocare l’accesso al calendario su tutti i dispositivi? L’abbonamento iPhone non riceverà più aggiornamenti.'))return;
+ appleCalendarBusy=true;appleCalendarUI();
+ try{
+  await appleCalendarRevokeFn();appleCalendarActive=false;
+  appleLink.value='';appleLinkBox.hidden=true;appleCalendarMessage('Collegamento revocato.');
+ }catch(e){appleCalendarMessage('Revoca non riuscita: '+(e.code||e.message))}
+ finally{appleCalendarBusy=false;appleCalendarUI()}
+});
+appleCopy.addEventListener('click',async()=>{
+ if(!appleLink.value)return;
+ try{await navigator.clipboard.writeText(appleLink.value);appleCalendarMessage('Indirizzo copiato.')}
+ catch(e){appleLink.focus();appleLink.select();appleCalendarMessage('Seleziona e copia l’indirizzo.')}
+});
+
+
 const status=document.getElementById('firebaseAuthStatus');
 const login=document.getElementById('firebaseLogin');
 const logout=document.getElementById('firebaseLogout');
@@ -21,7 +88,7 @@ let autoEnabled=false,autoStop=null,autoUser=null,autoRevision=0,autoHash=null,a
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v}
 function fingerprint(s){return JSON.stringify(canonical([s.entries,s.personalization,s.closures]))}
 function autoMessage(s){autoStatus.textContent=s}
-function autoUI(){autoButton.hidden=!currentUser;resolveButton.hidden=!currentUser||autoEnabled;autoButton.textContent=autoEnabled?'Disattiva sincronizzazione automatica':'Attiva sincronizzazione automatica';cloudUpload.disabled=autoEnabled;cloudDownload.disabled=autoEnabled}
+function autoUI(){autoButton.hidden=!currentUser;resolveButton.hidden=!currentUser||autoEnabled;autoButton.textContent=autoEnabled?'Disattiva sincronizzazione automatica':'Attiva sincronizzazione automatica';cloudUpload.disabled=autoEnabled;cloudDownload.disabled=autoEnabled;appleCalendarUI()}
 function stopAuto(reason){if(autoStop){autoStop();autoStop=null}if(autoTimer)clearTimeout(autoTimer);autoTimer=null;autoEnabled=false;autoBusy=false;autoDirty=false;autoConflict=false;autoUser=null;autoHash=null;autoUI();if(reason)autoMessage(reason)}
 let currentUser=null;const cloudPath=()=>doc(db,'users',currentUser.uid,'data','agenda');
 function cloudMessage(t){cloudStatus.textContent=t}
@@ -33,6 +100,7 @@ onAuthStateChanged(auth,user=>{
   cloudMessage(user?'Cloud pronto per trasferimenti manuali. Nessuna sincronizzazione automatica.':'Accedi per trasferire i dati.');
   message(user?'Connesso come '+(user.email||user.displayName||'utente Google')+'.':'Non connesso. I dati continuano a essere salvati soltanto su questo dispositivo.');
   autoUI();
+  appleCalendarRefresh();
   if(user&&localStorage.getItem('agenda-ipia-autosync-uid')===user.uid&&!autoEnabled)startAuto(false);
 },err=>message('Impossibile verificare l’accesso: '+err.message));
 login.addEventListener('click',async()=>{
