@@ -17,12 +17,12 @@ const assertAuth=request=>{
  return request.auth.uid;
 };
 const baseUrl='https://'+region+'-agenda-ipia.cloudfunctions.net/appleCalendarFeed?token=';
-exports.appleCalendarStatusTest=onCall({region},async request=>{
+exports.appleCalendarStatus=onCall({region},async request=>{
  const uid=assertAuth(request);
  const doc=await settingsRef(uid).get();
  return {active:doc.exists&&!!doc.data()?.tokenHash};
 });
-exports.appleCalendarCreateTest=onCall({region},async request=>{
+exports.appleCalendarCreate=onCall({region},async request=>{
  const uid=assertAuth(request);
  const token=crypto.randomBytes(32).toString('base64url'),hash=secretHash(token);
  const ref=settingsRef(uid),map=db.collection(CAL_COLLECTION).doc(hash);
@@ -35,7 +35,7 @@ exports.appleCalendarCreateTest=onCall({region},async request=>{
  });
  return {url:baseUrl+encodeURIComponent(token)};
 });
-exports.appleCalendarRevokeTest=onCall({region},async request=>{
+exports.appleCalendarRevoke=onCall({region},async request=>{
  const uid=assertAuth(request),ref=settingsRef(uid);
  await db.runTransaction(async tx=>{
   const old=await tx.get(ref);
