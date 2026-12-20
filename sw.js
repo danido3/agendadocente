@@ -1,4 +1,4 @@
-const CACHE='agenda-ipia-v4-9-54-ricerca-20261204';
+const CACHE='agenda-ipia-v4-9-56-apple-calendar-20261220';
 const ASSETS=['./','./index.html','./css/styles.css','./js/app.js','./js/firebase-auth.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('agenda-ipia-')&&!k.startsWith('agenda-ipia-test-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
